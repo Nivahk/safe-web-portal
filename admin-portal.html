@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Portal – CyberShield</title>
+  <meta name="description" content="System administration portal for managing roles, permissions, case assignments, and monitoring activity on CyberShield." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+  <nav class="navbar" id="navbar">
+    <div class="nav-container">
+      <a href="index.html" class="nav-logo">
+        <span class="logo-icon">⬡</span>
+        <span>CyberShield</span>
+      </a>
+      <ul class="nav-links">
+        <li><a href="index.html">Home</a></li>
+        <li><a href="victim-portal.html">Citizen Portal</a></li>
+        <li><a href="police-portal.html">Police Portal</a></li>
+      </ul>
+      <div class="nav-actions">
+        <span class="status-badge badge-yellow" style="font-size:0.75rem;">System Admin</span>
+      </div>
+      <button class="hamburger" id="hamburger"><span></span><span></span><span></span></button>
+    </div>
+    <div class="mobile-menu" id="mobile-menu">
+      <a href="index.html">Home</a>
+      <a href="victim-portal.html">Citizen Portal</a>
+      <a href="police-portal.html">Police Portal</a>
+    </div>
+  </nav>
+
+  <canvas id="gridCanvas"></canvas>
+
+  <!-- AUTH -->
+  <div id="auth-view">
+    <div class="auth-wrap">
+      <div class="auth-card" style="border-color:rgba(245,158,11,0.25);box-shadow:0 0 40px rgba(245,158,11,0.1);">
+        <div class="auth-logo" style="color:#f59e0b;">
+          <span>⬡</span> CyberShield · Admin Portal
+        </div>
+        <h2>Administrator Access</h2>
+        <p class="sub">Classified — System Administrators Only. All sessions are logged.</p>
+        <form style="margin-top:24px;" id="admin-login-form">
+          <div class="form-group">
+            <label>Admin ID</label>
+            <input type="text" placeholder="ADMIN-2026-XXXX" required />
+          </div>
+          <div class="form-group">
+            <label>Authorization Key</label>
+            <input type="password" placeholder="••••••••••••" required />
+          </div>
+          <div class="form-group">
+            <label>Two-Factor Code</label>
+            <input type="text" placeholder="6-digit OTP" maxlength="6" style="letter-spacing:8px;font-family:var(--mono);font-size:1.2rem;text-align:center;" />
+          </div>
+          <button type="button" class="btn btn-primary form-submit" style="background:#f59e0b;box-shadow:0 0 20px rgba(245,158,11,0.3);color:#030a0e;" onclick="showDashboard()" id="admin-login-btn">
+            Login to Admin Portal →
+          </button>
+        </form>
+        <div style="margin-top:20px;padding:14px;background:rgba(245,158,11,0.06);border:1px solid rgba(245,158,11,0.2);border-radius:8px;font-size:0.8rem;color:var(--text-muted);">
+          🔐 This portal requires multi-factor authentication. Unauthorized access will be reported to cyber authorities.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- DASHBOARD -->
+  <div id="dashboard-view" style="display:none;padding-top:80px;">
+    <div class="portal-page-header">
+      <div class="container">
+        <div>
+          <div class="breadcrumb">
+            <a href="index.html">Home</a>
+            <span>›</span>
+            <span>Admin Portal</span>
+          </div>
+          <h1 class="portal-page-title">⚙️ System Administration</h1>
+          <p class="portal-page-sub" style="color:#f59e0b;">Super Admin · CyberShield Command Center</p>
+        </div>
+        <div style="display:flex;gap:12px;align-items:center;">
+          <span class="status-badge badge-yellow"><span class="pulse-dot" style="background:#f59e0b;box-shadow:0 0 8px #f59e0b;"></span> Admin Active</span>
+          <div class="live-clock" style="font-family:var(--mono);font-size:0.85rem;color:var(--text-muted);"></div>
+          <button class="btn btn-ghost" style="font-size:0.82rem;" onclick="showAuth()">Logout</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="portal-body">
+      <div class="dash-grid container">
+
+        <!-- SIDEBAR -->
+        <aside class="sidebar">
+          <div class="sidebar-section">
+            <div class="sidebar-label">Administration</div>
+            <a class="sidebar-link active" data-panel="panel-overview">
+              <span class="icon">📊</span> Dashboard
+            </a>
+            <a class="sidebar-link" data-panel="panel-assign">
+              <span class="icon">📋</span> Assign Cases
+            </a>
+            <a class="sidebar-link" data-panel="panel-roles">
+              <span class="icon">🔑</span> Roles & Permissions
+            </a>
+            <a class="sidebar-link" data-panel="panel-monitor">
+              <span class="icon">🖥️</span> System Monitor
+            </a>
+            <a class="sidebar-link" data-panel="panel-users">
+              <span class="icon">👥</span> Manage Users
+            </a>
+          </div>
+          <div class="sidebar-divider"></div>
+          <div class="sidebar-section">
+            <div class="sidebar-label">System</div>
+            <a class="sidebar-link" data-panel="panel-settings">
+              <span class="icon">⚙️</span> Settings
+            </a>
+            <a class="sidebar-link" data-panel="panel-audit">
+              <span class="icon">📜</span> Audit Logs
+            </a>
+          </div>
+          <div class="sidebar-divider"></div>
+          <div style="padding:12px;">
+            <div style="font-family:var(--mono);font-size:0.68rem;color:var(--text-muted);letter-spacing:1px;text-transform:uppercase;margin-bottom:10px;">System Status</div>
+            <div style="display:flex;flex-direction:column;gap:6px;">
+              <div style="display:flex;justify-content:space-between;font-size:0.8rem;">
+                <span style="color:var(--text-muted)">Uptime</span>
+                <span style="font-family:var(--mono);color:#10b981;font-weight:700;">99.97%</span>
+              </div>
+              <div style="display:flex;justify-content:space-between;font-size:0.8rem;">
+                <span style="color:var(--text-muted)">Active Users</span>
+                <span style="font-family:var(--mono);color:var(--cyan);font-weight:700;">247</span>
+              </div>
+              <div style="display:flex;justify-content:space-between;font-size:0.8rem;">
+                <span style="color:var(--text-muted)">DB Status</span>
+                <span style="font-family:var(--mono);color:#10b981;font-weight:700;">Healthy</span>
+              </div>
+            </div>
+          </div>
+        </aside>
+
+        <!-- MAIN -->
+        <main class="main-content">
+
+          <!-- OVERVIEW -->
+          <div class="portal-panel" id="panel-overview" style="display:flex;flex-direction:column;gap:20px;">
+            <div class="stat-cards" style="grid-template-columns:repeat(4,1fr);">
+              <div class="stat-card">
+                <div class="stat-card-label">TOTAL CASES</div>
+                <div class="stat-card-value" style="color:#f59e0b;">1,842</div>
+                <div class="stat-card-sub">All time</div>
+              </div>
+              <div class="stat-card">
+                <div class="stat-card-label">ACTIVE OFFICERS</div>
+                <div class="stat-card-value" style="color:#818cf8;">340</div>
+                <div class="stat-card-sub">Currently online: 47</div>
+              </div>
+              <div class="stat-card">
+                <div class="stat-card-label">CITIZENS REG.</div>
+                <div class="stat-card-value">12.4K</div>
+                <div class="stat-card-sub">Registered users</div>
+              </div>
+              <div class="stat-card">
+                <div class="stat-card-label">RESOLUTION</div>
+                <div class="stat-card-value" style="color:#10b981;">98.2%</div>
+                <div class="stat-card-sub">This month</div>
+              </div>
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;">
+              <div class="panel">
+                <div class="panel-header"><span class="panel-title">📈 Case Volume (Last 7 Days)</span></div>
+                <div class="panel-body">
+                  <div style="display:flex;flex-direction:column;gap:10px;">
+                    <div style="display:flex;align-items:center;gap:12px;font-size:0.85rem;">
+                      <span style="color:var(--text-muted);width:40px;font-family:var(--mono);">Mon</span>
+                      <div style="flex:1;background:var(--bg-dark);border-radius:4px;height:8px;overflow:hidden;"><div style="width:60%;height:100%;background:linear-gradient(90deg,var(--cyan-dim),var(--cyan));border-radius:4px;"></div></div>
+                      <span style="color:var(--cyan);font-family:var(--mono);font-size:0.8rem;">24</span>
+                    </div>
+                    <div style="display:flex;align-items:center;gap:12px;font-size:0.85rem;">
+                      <span style="color:var(--text-muted);width:40px;font-family:var(--mono);">Tue</span>
+                      <div style="flex:1;background:var(--bg-dark);border-radius:4px;height:8px;overflow:hidden;"><div style="width:45%;height:100%;background:linear-gradient(90deg,var(--cyan-dim),var(--cyan));border-radius:4px;"></div></div>
+                      <span style="color:var(--cyan);font-family:var(--mono);font-size:0.8rem;">18</span>
+                    </div>
+                    <div style="display:flex;align-items:center;gap:12px;font-size:0.85rem;">
+                      <span style="color:var(--text-muted);width:40px;font-family:var(--mono);">Wed</span>
+                      <div style="flex:1;background:var(--bg-dark);border-radius:4px;height:8px;overflow:hidden;"><div style="width:80%;height:100%;background:linear-gradient(90deg,var(--cyan-dim),var(--cyan));border-radius:4px;"></div></div>
+                      <span style="color:var(--cyan);font-family:var(--mono);font-size:0.8rem;">32</span>
+                    </div>
+                    <div style="display:flex;align-items:center;gap:12px;font-size:0.85rem;">
+                      <span style="color:var(--text-muted);width:40px;font-family:var(--mono);">Thu</span>
+                      <div style="flex:1;background:var(--bg-dark);border-radius:4px;height:8px;overflow:hidden;"><div style="width:55%;height:100%;background:linear-gradient(90deg,var(--cyan-dim),var(--cyan));border-radius:4px;"></div></div>
+                      <span style="color:var(--cyan);font-family:var(--mono);font-size:0.8rem;">22</span>
+                    </div>
+                    <div style="display:flex;align-items:center;gap:12px;font-size:0.85rem;">
+                      <span style="color:var(--text-muted);width:40px;font-family:var(--mono);">Fri</span>
+                      <div style="flex:1;background:var(--bg-dark);border-radius:4px;height:8px;overflow:hidden;"><div style="width:70%;height:100%;background:linear-gradient(90deg,var(--cyan-dim),var(--cyan));border-radius:4px;"></div></div>
+                      <span style="color:var(--cyan);font-family:var(--mono);font-size:0.8rem;">28</span>
+                    </div>
+                    <div style="display:flex;align-items:center;gap:12px;font-size:0.85rem;">
+                      <span style="color:var(--text-muted);width:40px;font-family:var(--mono);">Sat</span>
+                      <div style="flex:1;background:var(--bg-dark);border-radius:4px;height:8px;overflow:hidden;"><div style="width:30%;height:100%;background:linear-gradient(90deg,var(--cyan-dim),var(--cyan));border-radius:4px;"></div></div>
+                      <span style="color:var(--cyan);font-family:var(--mono);font-size:0.8rem;">12</span>
+                    </div>
+                    <div style="display:flex;align-items:center;gap:12px;font-size:0.85rem;">
+                      <span style="color:var(--text-muted);width:40px;font-family:var(--mono);">Sun</span>
+                      <div style="flex:1;background:var(--bg-dark);border-radius:4px;height:8px;overflow:hidden;"><div style="width:100%;height:100%;background:linear-gradient(90deg,#f59e0b,#fcd34d);border-radius:4px;"></div></div>
+                      <span style="color:#f59e0b;font-family:var(--mono);font-size:0.8rem;">41</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div class="panel">
+                <div class="panel-header"><span class="panel-title">🗂️ Cases by Type</span></div>
+                <div class="panel-body">
+                  <div style="display:flex;flex-direction:column;gap:12px;">
+                    <div><div style="display:flex;justify-content:space-between;font-size:0.82rem;margin-bottom:5px;"><span style="color:var(--text-secondary);">Online Fraud</span><span style="font-family:var(--mono);color:var(--cyan);">34%</span></div><div class="progress-bar"><div class="progress-fill" style="width:34%;"></div></div></div>
+                    <div><div style="display:flex;justify-content:space-between;font-size:0.82rem;margin-bottom:5px;"><span style="color:var(--text-secondary);">Identity Theft</span><span style="font-family:var(--mono);color:#818cf8;">22%</span></div><div class="progress-bar"><div class="progress-fill" style="width:22%;background:linear-gradient(90deg,#6366f1,#818cf8);"></div></div></div>
+                    <div><div style="display:flex;justify-content:space-between;font-size:0.82rem;margin-bottom:5px;"><span style="color:var(--text-secondary);">Phishing</span><span style="font-family:var(--mono);color:#f59e0b;">18%</span></div><div class="progress-bar"><div class="progress-fill" style="width:18%;background:linear-gradient(90deg,#d97706,#f59e0b);"></div></div></div>
+                    <div><div style="display:flex;justify-content:space-between;font-size:0.82rem;margin-bottom:5px;"><span style="color:var(--text-secondary);">Ransomware</span><span style="font-family:var(--mono);color:#ef4444;">12%</span></div><div class="progress-bar"><div class="progress-fill" style="width:12%;background:linear-gradient(90deg,#dc2626,#ef4444);"></div></div></div>
+                    <div><div style="display:flex;justify-content:space-between;font-size:0.82rem;margin-bottom:5px;"><span style="color:var(--text-secondary);">Cyberstalking</span><span style="font-family:var(--mono);color:#10b981;">9%</span></div><div class="progress-bar"><div class="progress-fill" style="width:9%;background:linear-gradient(90deg,#059669,#10b981);"></div></div></div>
+                    <div><div style="display:flex;justify-content:space-between;font-size:0.82rem;margin-bottom:5px;"><span style="color:var(--text-secondary);">Other</span><span style="font-family:var(--mono);color:var(--text-muted);">5%</span></div><div class="progress-bar"><div class="progress-fill" style="width:5%;background:var(--text-muted);"></div></div></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- ASSIGN CASES -->
+          <div class="portal-panel" id="panel-assign" style="display:none;flex-direction:column;gap:20px;">
+            <div class="panel">
+              <div class="panel-header">
+                <span class="panel-title">📋 Assign Cases to Officers</span>
+                <span class="status-badge badge-yellow">17 Unassigned</span>
+              </div>
+              <div class="panel-body">
+                <div style="margin-bottom:20px;padding:16px;background:rgba(245,158,11,0.06);border:1px solid rgba(245,158,11,0.2);border-radius:10px;">
+                  <div style="font-size:0.85rem;color:#f59e0b;font-weight:600;margin-bottom:4px;">⚠️ 17 cases awaiting officer assignment</div>
+                  <div style="font-size:0.82rem;color:var(--text-muted);">Unassigned cases may delay investigations. Please assign officers promptly.</div>
+                </div>
+                <div class="table-wrap">
+                  <table>
+                    <thead>
+                      <tr><th>Case ID</th><th>Crime Type</th><th>Priority</th><th>Filed</th><th>Assign Officer</th><th>Action</th></tr>
+                    </thead>
+                    <tbody>
+                      <tr>
+                        <td>#CYB-4822</td>
+                        <td>Ransomware</td>
+                        <td><span class="status-badge badge-red">Critical</span></td>
+                        <td>Mar 25, 2026</td>
+                        <td>
+                          <select style="background:var(--bg-dark);border:1px solid var(--border);color:var(--text-primary);padding:6px 10px;border-radius:7px;font-family:var(--font);font-size:0.82rem;outline:none;">
+                            <option>Select Officer…</option>
+                            <option>Insp. Ramesh Kumar</option>
+                            <option>Sgt. Priya Menon</option>
+                            <option>Det. Arjun Singh</option>
+                            <option>SI. Fatima Ali</option>
+                          </select>
+                        </td>
+                        <td><button class="btn btn-primary" style="font-size:0.78rem;padding:7px 14px;" onclick="openModal('assign-modal')">Set Case →</button></td>
+                      </tr>
+                      <tr>
+                        <td>#CYB-4820</td>
+                        <td>Data Breach</td>
+                        <td><span class="status-badge badge-red">High</span></td>
+                        <td>Mar 19, 2026</td>
+                        <td>
+                          <select style="background:var(--bg-dark);border:1px solid var(--border);color:var(--text-primary);padding:6px 10px;border-radius:7px;font-family:var(--font);font-size:0.82rem;outline:none;">
+                            <option>Select Officer…</option>
+                            <option>Insp. Ramesh Kumar</option>
+                            <option>Sgt. Priya Menon</option>
+                            <option>Det. Arjun Singh</option>
+                          </select>
+                        </td>
+                        <td><button class="btn btn-primary" style="font-size:0.78rem;padding:7px 14px;" onclick="openModal('assign-modal')">Set Case →</button></td>
+                      </tr>
+                      <tr>
+                        <td>#CYB-4815</td>
+                        <td>Financial Cybercrime</td>
+                        <td><span class="status-badge badge-yellow">Medium</span></td>
+                        <td>Mar 16, 2026</td>
+                        <td>
+                          <select style="background:var(--bg-dark);border:1px solid var(--border);color:var(--text-primary);padding:6px 10px;border-radius:7px;font-family:var(--font);font-size:0.82rem;outline:none;">
+                            <option>Select Officer…</option>
+                            <option>Insp. Ramesh Kumar</option>
+                            <option>Sgt. Priya Menon</option>
+                            <option>Det. Arjun Singh</option>
+                          </select>
+                        </td>
+                        <td><button class="btn btn-primary" style="font-size:0.78rem;padding:7px 14px;" onclick="openModal('assign-modal')">Set Case →</button></td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- ROLES & PERMISSIONS -->
+          <div class="portal-panel" id="panel-roles" style="display:none;flex-direction:column;gap:20px;">
+            <div class="panel">
+              <div class="panel-header">
+                <span class="panel-title">🔑 Roles & Permissions</span>
+                <button class="btn btn-primary" style="font-size:0.8rem;padding:8px 16px;" onclick="openModal('add-role-modal')">+ Add Role</button>
+              </div>
+              <div class="panel-body">
+                <div style="display:flex;flex-direction:column;gap:12px;margin-bottom:32px;">
+                  <!-- Role Card -->
+                  <div style="background:var(--bg-dark);border:1px solid var(--border);border-radius:10px;padding:18px;">
+                    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
+                      <div>
+                        <div style="font-weight:700;font-size:1rem;">System Administrator</div>
+                        <div style="font-size:0.78rem;color:var(--text-muted);font-family:var(--mono);">2 users · Full access</div>
+                      </div>
+                      <span class="status-badge badge-yellow">Super Role</span>
+                    </div>
+                    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                      <span class="status-badge badge-green">Assign Cases</span>
+                      <span class="status-badge badge-green">Manage Users</span>
+                      <span class="status-badge badge-green">Roles & Perms</span>
+                      <span class="status-badge badge-green">View All Cases</span>
+                      <span class="status-badge badge-green">System Config</span>
+                      <span class="status-badge badge-green">Audit Logs</span>
+                    </div>
+                  </div>
+                  <div style="background:var(--bg-dark);border:1px solid var(--border);border-radius:10px;padding:18px;">
+                    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
+                      <div>
+                        <div style="font-weight:700;font-size:1rem;">Investigating Officer</div>
+                        <div style="font-size:0.78rem;color:var(--text-muted);font-family:var(--mono);">24 users · Limited access</div>
+                      </div>
+                      <span class="status-badge badge-purple">Officer Role</span>
+                    </div>
+                    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                      <span class="status-badge badge-green">View Assigned Cases</span>
+                      <span class="status-badge badge-green">Review Evidence</span>
+                      <span class="status-badge badge-green">Update Status</span>
+                      <span class="status-badge badge-green">Notify Victim</span>
+                      <span class="status-badge badge-red" style="background:rgba(239,68,68,0.08);">❌ Assign Cases</span>
+                      <span class="status-badge badge-red" style="background:rgba(239,68,68,0.08);">❌ Manage Users</span>
+                    </div>
+                  </div>
+                  <div style="background:var(--bg-dark);border:1px solid var(--border);border-radius:10px;padding:18px;">
+                    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
+                      <div>
+                        <div style="font-weight:700;font-size:1rem;">Citizen / Victim</div>
+                        <div style="font-size:0.78rem;color:var(--text-muted);font-family:var(--mono);">12,400+ users · Basic access</div>
+                      </div>
+                      <span class="status-badge badge-cyan">Citizen Role</span>
+                    </div>
+                    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                      <span class="status-badge badge-green">Submit Report</span>
+                      <span class="status-badge badge-green">Upload Evidence</span>
+                      <span class="status-badge badge-green">Track Own Cases</span>
+                      <span class="status-badge badge-red" style="background:rgba(239,68,68,0.08);">❌ View Other Cases</span>
+                      <span class="status-badge badge-red" style="background:rgba(239,68,68,0.08);">❌ Update Status</span>
+                    </div>
+                  </div>
+                </div>
+                <h4 style="font-size:0.9rem;color:var(--text-secondary);margin-bottom:16px;">Officer Permission Editor</h4>
+                <div style="background:var(--bg-dark);border:1px solid var(--border);border-radius:10px;padding:20px;">
+                  <div class="toggle-wrap">
+                    <div class="toggle-info"><h5>View All System Cases</h5><p>Allow officer to view cases beyond their assignments</p></div>
+                    <label class="toggle-switch"><input type="checkbox"><span class="toggle-slider"></span></label>
+                  </div>
+                  <div class="toggle-wrap">
+                    <div class="toggle-info"><h5>Request Additional Information</h5><p>Allow sending info requests to victims</p></div>
+                    <label class="toggle-switch"><input type="checkbox" checked><span class="toggle-slider"></span></label>
+                  </div>
+                  <div class="toggle-wrap">
+                    <div class="toggle-info"><h5>Download Evidence Files</h5><p>Allow downloading evidence for local analysis</p></div>
+                    <label class="toggle-switch"><input type="checkbox" checked><span class="toggle-slider"></span></label>
+                  </div>
+                  <div class="toggle-wrap">
+                    <div class="toggle-info"><h5>Send Notifications to Victims</h5><p>Allow direct victim communication</p></div>
+                    <label class="toggle-switch"><input type="checkbox" checked><span class="toggle-slider"></span></label>
+                  </div>
+                  <div class="toggle-wrap">
+                    <div class="toggle-info"><h5>Export Case Reports</h5><p>Allow generating and exporting PDF case reports</p></div>
+                    <label class="toggle-switch"><input type="checkbox"><span class="toggle-slider"></span></label>
+                  </div>
+                  <button class="btn btn-primary" style="margin-top:16px;" onclick="alert('Permissions updated!')">Save Permission Changes</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- MONITOR SYSTEM ACTIVITY -->
+          <div class="portal-panel" id="panel-monitor" style="display:none;flex-direction:column;gap:20px;">
+            <div class="stat-cards" style="grid-template-columns:repeat(4,1fr);">
+              <div class="stat-card">
+                <div class="stat-card-label">SERVER LOAD</div>
+                <div class="stat-card-value" style="color:#10b981;">24%</div>
+                <div class="stat-card-sub">Healthy</div>
+              </div>
+              <div class="stat-card">
+                <div class="stat-card-label">ACTIVE SESSIONS</div>
+                <div class="stat-card-value">247</div>
+                <div class="stat-card-sub">Right now</div>
+              </div>
+              <div class="stat-card">
+                <div class="stat-card-label">DB QUERIES/s</div>
+                <div class="stat-card-value" style="color:#818cf8;">1,240</div>
+                <div class="stat-card-sub">Average</div>
+              </div>
+              <div class="stat-card">
+                <div class="stat-card-label">STORAGE USED</div>
+                <div class="stat-card-value" style="color:#f59e0b;">68%</div>
+                <div class="stat-card-sub">of 10 TB</div>
+              </div>
+            </div>
+            <div class="panel">
+              <div class="panel-header">
+                <span class="panel-title">🖥️ Live Activity Feed</span>
+                <span class="status-badge badge-green"><span class="pulse-dot" style="width:6px;height:6px;background:#10b981;box-shadow:0 0 8px #10b981;"></span> Live</span>
+              </div>
+              <div class="panel-body">
+                <div class="activity-item"><div class="activity-dot"></div><div class="activity-text">Officer <strong>Insp. Ramesh K.</strong> updated status of case <strong>#CYB-4821</strong> to "Investigating"</div><span class="activity-time">just now</span></div>
+                <div class="activity-item"><div class="activity-dot" style="background:#818cf8;"></div><div class="activity-text">Citizen <strong>John Doe</strong> uploaded 3 evidence files for case <strong>#CYB-4821</strong></div><span class="activity-time">2 min</span></div>
+                <div class="activity-item"><div class="activity-dot" style="background:#f59e0b;"></div><div class="activity-text">New high-priority case <strong>#CYB-4822</strong> filed by <strong>City Hospital</strong></div><span class="activity-time">10 min</span></div>
+                <div class="activity-item"><div class="activity-dot" style="background:#10b981;"></div><div class="activity-text">Case <strong>#CYB-4741</strong> marked as <strong>Resolved</strong> by Officer Sgt. Priya M.</div><span class="activity-time">45 min</span></div>
+                <div class="activity-item"><div class="activity-dot"></div><div class="activity-text">Admin assigned case <strong>#CYB-4820</strong> to <strong>Sgt. Priya Menon</strong></div><span class="activity-time">1h ago</span></div>
+                <div class="activity-item"><div class="activity-dot" style="background:#ef4444;"></div><div class="activity-text">⚠️ Failed login attempt from IP <strong>192.168.x.x</strong> blocked by security</div><span class="activity-time">2h ago</span></div>
+                <div class="activity-item"><div class="activity-dot" style="background:#818cf8;"></div><div class="activity-text">New citizen registration: <strong>Sarah Thompson</strong> (sthompson@email.com)</div><span class="activity-time">3h ago</span></div>
+              </div>
+            </div>
+            <div class="panel">
+              <div class="panel-header"><span class="panel-title">🔒 Security Monitoring</span></div>
+              <div class="panel-body">
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+                  <div style="background:rgba(16,185,129,0.08);border:1px solid rgba(16,185,129,0.25);border-radius:10px;padding:16px;text-align:center;">
+                    <div style="font-size:2rem;margin-bottom:4px;">✅</div>
+                    <div style="font-weight:700;color:#10b981;">SSL Certificate</div>
+                    <div style="font-size:0.78rem;color:var(--text-muted);">Valid · Expires Dec 2026</div>
+                  </div>
+                  <div style="background:rgba(16,185,129,0.08);border:1px solid rgba(16,185,129,0.25);border-radius:10px;padding:16px;text-align:center;">
+                    <div style="font-size:2rem;margin-bottom:4px;">🔒</div>
+                    <div style="font-weight:700;color:#10b981;">Firewall</div>
+                    <div style="font-size:0.78rem;color:var(--text-muted);">Active · 0 threats detected</div>
+                  </div>
+                  <div style="background:rgba(16,185,129,0.08);border:1px solid rgba(16,185,129,0.25);border-radius:10px;padding:16px;text-align:center;">
+                    <div style="font-size:2rem;margin-bottom:4px;">💾</div>
+                    <div style="font-weight:700;color:#10b981;">Backup</div>
+                    <div style="font-size:0.78rem;color:var(--text-muted);">Last: 2h ago · Auto: ON</div>
+                  </div>
+                  <div style="background:rgba(245,158,11,0.08);border:1px solid rgba(245,158,11,0.25);border-radius:10px;padding:16px;text-align:center;">
+                    <div style="font-size:2rem;margin-bottom:4px;">⚠️</div>
+                    <div style="font-weight:700;color:#f59e0b;">Storage Alert</div>
+                    <div style="font-size:0.78rem;color:var(--text-muted);">68% used · Consider expansion</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- MANAGE USERS -->
+          <div class="portal-panel" id="panel-users" style="display:none;flex-direction:column;gap:20px;">
+            <div class="panel">
+              <div class="panel-header">
+                <span class="panel-title">👥 Manage Users</span>
+                <div class="filter-bar">
+                  <input type="text" placeholder="Search users…" style="min-width:180px;flex:unset;" />
+                  <select style="background:var(--bg-dark);border:1px solid var(--border);color:var(--text-primary);padding:9px 12px;border-radius:8px;font-family:var(--font);font-size:0.88rem;outline:none;">
+                    <option>All Roles</option>
+                    <option>Admin</option>
+                    <option>Officer</option>
+                    <option>Citizen</option>
+                  </select>
+                </div>
+              </div>
+              <div class="panel-body">
+                <div class="table-wrap">
+                  <table>
+                    <thead>
+                      <tr><th>Name</th><th>Email</th><th>Role</th><th>Status</th><th>Last Active</th><th>Actions</th></tr>
+                    </thead>
+                    <tbody>
+                      <tr>
+                        <td style="color:var(--text-primary);font-family:var(--font);font-weight:600;">Insp. Ramesh Kumar</td>
+                        <td>r.kumar@police.gov</td>
+                        <td><span class="status-badge badge-purple">Officer</span></td>
+                        <td><span class="status-badge badge-green">Active</span></td>
+                        <td style="font-family:var(--mono);font-size:0.8rem;">Just now</td>
+                        <td style="display:flex;gap:6px;"><button class="action-btn">Edit</button><button class="action-btn" style="color:#ef4444;border-color:rgba(239,68,68,0.25);">Suspend</button></td>
+                      </tr>
+                      <tr>
+                        <td style="color:var(--text-primary);font-family:var(--font);font-weight:600;">Sgt. Priya Menon</td>
+                        <td>p.menon@police.gov</td>
+                        <td><span class="status-badge badge-purple">Officer</span></td>
+                        <td><span class="status-badge badge-green">Active</span></td>
+                        <td style="font-family:var(--mono);font-size:0.8rem;">1h ago</td>
+                        <td style="display:flex;gap:6px;"><button class="action-btn">Edit</button><button class="action-btn" style="color:#ef4444;border-color:rgba(239,68,68,0.25);">Suspend</button></td>
+                      </tr>
+                      <tr>
+                        <td style="color:var(--text-primary);font-family:var(--font);font-weight:600;">John Doe</td>
+                        <td>john.doe@email.com</td>
+                        <td><span class="status-badge badge-cyan">Citizen</span></td>
+                        <td><span class="status-badge badge-green">Active</span></td>
+                        <td style="font-family:var(--mono);font-size:0.8rem;">30 min ago</td>
+                        <td style="display:flex;gap:6px;"><button class="action-btn">Edit</button><button class="action-btn" style="color:#ef4444;border-color:rgba(239,68,68,0.25);">Suspend</button></td>
+                      </tr>
+                      <tr>
+                        <td style="color:var(--text-primary);font-family:var(--font);font-weight:600;">Maria G.</td>
+                        <td>maria.g@email.com</td>
+                        <td><span class="status-badge badge-cyan">Citizen</span></td>
+                        <td><span class="status-badge badge-yellow">Pending Verify</span></td>
+                        <td style="font-family:var(--mono);font-size:0.8rem;">Mar 18</td>
+                        <td style="display:flex;gap:6px;"><button class="action-btn">Verify</button><button class="action-btn" style="color:#ef4444;border-color:rgba(239,68,68,0.25);">Reject</button></td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- SETTINGS PANEL -->
+          <div class="portal-panel" id="panel-settings" style="display:none;flex-direction:column;gap:20px;">
+            <div class="panel">
+              <div class="panel-header"><span class="panel-title">⚙️ System Settings</span></div>
+              <div class="panel-body">
+                <div style="display:flex;flex-direction:column;gap:0;">
+                  <div class="toggle-wrap"><div class="toggle-info"><h5>Email Notifications</h5><p>Send system emails on case updates</p></div><label class="toggle-switch"><input type="checkbox" checked><span class="toggle-slider"></span></label></div>
+                  <div class="toggle-wrap"><div class="toggle-info"><h5>SMS Alerts</h5><p>Send SMS notifications to victims</p></div><label class="toggle-switch"><input type="checkbox"><span class="toggle-slider"></span></label></div>
+                  <div class="toggle-wrap"><div class="toggle-info"><h5>Two-Factor Authentication</h5><p>Require 2FA for all officer logins</p></div><label class="toggle-switch"><input type="checkbox" checked><span class="toggle-slider"></span></label></div>
+                  <div class="toggle-wrap"><div class="toggle-info"><h5>Automatic Case Assignment</h5><p>Auto-assign new cases to available officers</p></div><label class="toggle-switch"><input type="checkbox"><span class="toggle-slider"></span></label></div>
+                  <div class="toggle-wrap"><div class="toggle-info"><h5>Evidence Auto-Verification</h5><p>Use AI to pre-screen uploaded evidence</p></div><label class="toggle-switch"><input type="checkbox" checked><span class="toggle-slider"></span></label></div>
+                  <div class="toggle-wrap"><div class="toggle-info"><h5>Maintenance Mode</h5><p>Take system offline for maintenance window</p></div><label class="toggle-switch"><input type="checkbox"><span class="toggle-slider"></span></label></div>
+                </div>
+                <button class="btn btn-primary" style="margin-top:20px;" onclick="alert('Settings saved!')">Save All Settings</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- AUDIT LOG -->
+          <div class="portal-panel" id="panel-audit" style="display:none;flex-direction:column;gap:20px;">
+            <div class="panel">
+              <div class="panel-header">
+                <span class="panel-title">📜 Audit Log</span>
+                <div style="display:flex;gap:8px;">
+                  <input type="date" style="background:var(--bg-dark);border:1px solid var(--border);color:var(--text-primary);padding:7px 12px;border-radius:7px;font-family:var(--font);font-size:0.82rem;outline:none;" />
+                  <button class="btn btn-ghost" style="padding:7px 14px;font-size:0.82rem;">Export CSV</button>
+                </div>
+              </div>
+              <div class="panel-body">
+                <div class="table-wrap">
+                  <table>
+                    <thead>
+                      <tr><th>Timestamp</th><th>User</th><th>Role</th><th>Action</th><th>Target</th><th>IP Address</th></tr>
+                    </thead>
+                    <tbody>
+                      <tr><td style="font-family:var(--mono);font-size:0.8rem;color:var(--text-muted);">Mar 25 16:40:12</td><td style="color:var(--text-primary);font-family:var(--font);">Insp. Ramesh K.</td><td><span class="status-badge badge-purple">Officer</span></td><td>Status Updated</td><td style="font-family:var(--mono);">#CYB-4821</td><td style="font-family:var(--mono);font-size:0.78rem;color:var(--text-muted);">192.168.1.42</td></tr>
+                      <tr><td style="font-family:var(--mono);font-size:0.8rem;color:var(--text-muted);">Mar 25 16:38:07</td><td style="color:var(--text-primary);font-family:var(--font);">John Doe</td><td><span class="status-badge badge-cyan">Citizen</span></td><td>Evidence Uploaded</td><td style="font-family:var(--mono);">#CYB-4821</td><td style="font-family:var(--mono);font-size:0.78rem;color:var(--text-muted);">103.45.67.82</td></tr>
+                      <tr><td style="font-family:var(--mono);font-size:0.8rem;color:var(--text-muted);">Mar 25 16:30:01</td><td style="color:var(--text-primary);font-family:var(--font);">Admin</td><td><span class="status-badge badge-yellow">Admin</span></td><td>Case Assigned</td><td style="font-family:var(--mono);">#CYB-4820</td><td style="font-family:var(--mono);font-size:0.78rem;color:var(--text-muted);">10.0.0.1</td></tr>
+                      <tr><td style="font-family:var(--mono);font-size:0.8rem;color:var(--text-muted);">Mar 25 14:22:45</td><td style="color:#ef4444;font-family:var(--font);">Unknown</td><td><span class="status-badge badge-red">Blocked</span></td><td>⚠️ Login Attempt</td><td style="font-family:var(--mono);">Admin Portal</td><td style="font-family:var(--mono);font-size:0.78rem;color:#ef4444;">192.168.99.1</td></tr>
+                      <tr><td style="font-family:var(--mono);font-size:0.8rem;color:var(--text-muted);">Mar 25 12:10:33</td><td style="color:var(--text-primary);font-family:var(--font);">Sgt. Priya M.</td><td><span class="status-badge badge-purple">Officer</span></td><td>Case Resolved</td><td style="font-family:var(--mono);">#CYB-4741</td><td style="font-family:var(--mono);font-size:0.78rem;color:var(--text-muted);">192.168.1.55</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+
+        </main>
+      </div>
+    </div>
+  </div>
+
+  <!-- ASSIGN MODAL -->
+  <div class="modal-overlay" id="assign-modal">
+    <div class="modal">
+      <div class="modal-header">
+        <span class="modal-title">Set Case – Confirm Assignment</span>
+        <button class="modal-close" onclick="closeModal('assign-modal')">✕</button>
+      </div>
+      <div style="background:var(--bg-dark);border:1px solid var(--border);border-radius:10px;padding:16px;margin-bottom:20px;">
+        <div style="font-size:0.85rem;color:var(--text-secondary);">
+          <div style="margin-bottom:6px;"><strong style="color:var(--text-primary);">Case:</strong> #CYB-4822 – Ransomware Attack</div>
+          <div style="margin-bottom:6px;"><strong style="color:var(--text-primary);">Priority:</strong> <span style="color:#ef4444;font-weight:700;">Critical</span></div>
+          <div><strong style="color:var(--text-primary);">Assign to:</strong> Insp. Ramesh Kumar</div>
+        </div>
+      </div>
+      <p style="font-size:0.88rem;color:var(--text-muted);margin-bottom:20px;">The officer will be notified immediately and the case will appear in their dashboard.</p>
+      <div style="display:flex;gap:12px;">
+        <button class="btn btn-primary" onclick="closeModal('assign-modal');alert('Case assigned successfully!')">Confirm Assignment</button>
+        <button class="btn btn-ghost" onclick="closeModal('assign-modal')">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ADD ROLE MODAL -->
+  <div class="modal-overlay" id="add-role-modal">
+    <div class="modal">
+      <div class="modal-header">
+        <span class="modal-title">Add New Role</span>
+        <button class="modal-close" onclick="closeModal('add-role-modal')">✕</button>
+      </div>
+      <form>
+        <div class="form-group"><label>Role Name</label><input type="text" placeholder="e.g. Senior Investigator" /></div>
+        <div class="form-group"><label>Description</label><input type="text" placeholder="Brief role description" /></div>
+        <div class="form-group"><label>Access Level</label><select><option>Basic</option><option>Standard</option><option>Advanced</option><option>Full</option></select></div>
+        <div style="display:flex;gap:12px;margin-top:8px;">
+          <button type="submit" class="btn btn-primary" style="background:#f59e0b;color:#030a0e;" onclick="closeModal('add-role-modal')">Create Role</button>
+          <button type="button" class="btn btn-ghost" onclick="closeModal('add-role-modal')">Cancel</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="main.js"></script>
+  <script>
+    function showDashboard() {
+      document.getElementById('auth-view').style.display = 'none';
+      document.getElementById('dashboard-view').style.display = 'block';
+      window.scrollTo(0, 0);
+    }
+    function showAuth() {
+      document.getElementById('auth-view').style.display = 'block';
+      document.getElementById('dashboard-view').style.display = 'none';
+    }
+    function switchPanel(id) {
+      document.querySelectorAll('.sidebar-link').forEach(l => l.classList.remove('active'));
+      document.querySelectorAll('.portal-panel').forEach(p => p.style.display = 'none');
+      document.getElementById(id).style.display = 'flex';
+      const link = document.querySelector(`[data-panel="${id}"]`);
+      if (link) link.classList.add('active');
+    }
+    document.querySelectorAll('.sidebar-link[data-panel]').forEach(link => {
+      link.addEventListener('click', () => switchPanel(link.dataset.panel));
+    });
+  </script>
+</body>
+</html>
